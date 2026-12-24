@@ -7,10 +7,11 @@ as an ordinary tablet.
 | --- | --- |
 | `launcher/` | The home screen app (Kotlin, Jetpack Compose) |
 | `adb/` | One script that sets the tablet up, and one that undoes it |
+| `dock/` | The 3D printed stand: print files, cable advice and assembly |
 
 ## Set the tablet up
 
-You need a Mac or Linux computer and an ordinary USB-C data cable, not the magnetic one.
+You need a Mac or Linux computer and an ordinary USB-C data cable. Some charging cables carry no data.
 
 1. On the tablet, open **Settings > About tablet > Software information** and tap **Build number**
    seven times. Then go to **Settings > Developer options** and turn on **USB debugging**.
@@ -48,8 +49,7 @@ The original settings are kept in `adb/backup/`, so don't delete that folder.
 A lithium battery ages fastest when it is both full and warm, which is exactly what a tablet on a
 charger is. In order of effort:
 
-1. **Use a plain 5 V charger, 10 W at most.** Slow charging runs cooler, and it keeps the exposed
-   contacts of a magnetic plug at 5 V.
+1. **Use a plain 5 V charger, 10 W at most.** Slow charging runs cooler.
 2. **Protect battery (85%).** Setup asks for it, but Samsung doesn't document the setting that it
    writes, and some Tab S6 Lite owners report that theirs didn't stop at 85%. So check it once: leave
    the tablet charging for a few hours and see where it stops.

@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""A pretend Tab S6, just real enough to run setup.sh and restore.sh against. State is in $FAKE_TABLET."""
+import json, os, sys
+
+PATH = os.environ["FAKE_TABLET"]
+S = json.load(open(PATH))
+args = sys.argv[1:]
+
+
+def done(text="", code=0):
+    json.dump(S, open(PATH, "w"), indent=1, sort_keys=True)
+    if text:
+        sys.stdout.write(text.replace("\n", "\r\n") + "\r\n")
+    sys.exit(code)
+
+
+if args[0] == "devices":
+    done("List of devices attached\n" + "\n".join(f"R52\t{s}" for s in S["states"]))
+if args[0] == "install":
+    S["apps"]["com.nightstand.launcher"] = "enabled"
+    done("Success")
+if args[0] == "uninstall":
+    S["apps"].pop(args[1])
+    done("Success")
+assert args[0] == "shell", args
+c = args[1:]
+
+if c[0] == "getprop":
+    done({"ro.product.model": S["model"], "ro.build.version.release": "12"}[c[1]])
+if c[:2] == ["settings", "get"]:
+    done(S["settings"].get(f"{c[2]} {c[3]}", "null"))
+if c[:2] == ["settings", "put"]:
+    if c[3] not in S["ignored"]:
+        S["settings"][f"{c[2]} {c[3]}"] = c[4]
+    done()
+if c[:2] == ["settings", "delete"]:
+    S["settings"].pop(f"{c[2]} {c[3]}", None)
+    done("Deleted 1 rows")
+if c[:3] == ["cmd", "notification", "allow_listener"]:
+    S["settings"]["secure enabled_notification_listeners"] = c[3]
+    done()
+if c[:3] == ["cmd", "deviceidle", "whitelist"]:
+    done("Added: " + c[3][1:])
+if c[:3] == ["cmd", "package", "set-home-activity"]:
+    S["home"] = c[3]
+    done("Success")
+if c[:3] == ["cmd", "package", "resolve-activity"]:
+    done("priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true\n" + S["home"])
+if c[0] == "locksettings":
+    if c[1] == "get-disabled":
+        done("true" if S["lock_off"] else "false")
+    if S["pin"]:
+        done("Old password '' didn't match", 255)
+    S["lock_off"] = c[2] == "true"
+    done(f"Lock screen disabled set to {c[2]}")
+if c[:2] == ["pm", "path"]:
+    done("package:/data/app/base.apk" if c[2] in S["apps"] else "", 0 if c[2] in S["apps"] else 1)
+if c[:3] == ["pm", "list", "packages"]:
+    done("\n".join("package:" + a for a, v in S["apps"].items() if v == "enabled"))
+if c[:2] == ["pm", "disable-user"]:
+    S["apps"][c[4]] = "disabled"
+    done(f"Package {c[4]} new state: disabled-user")
+if c[:2] == ["pm", "enable"]:
+    S["apps"][c[2]] = "enabled"
+    done(f"Package {c[2]} new state: enabled")
+if c[0] == "am":
+    done("Starting: Intent")
+sys.exit(f"fake-adb doesn't know: {c}")

@@ -1,0 +1,31 @@
+# Apps that setup.sh --quiet-extras turns off, one package a line. Nothing is deleted:
+# restore.sh turns them all back on. Delete a line to keep that app.
+
+# Bixby and the news page beside the home screen
+com.samsung.android.bixby.agent
+com.samsung.android.bixby.wakeup
+com.samsung.android.bixbyvision.framework
+com.samsung.android.visionintelligence
+com.samsung.android.app.spage
+
+# Gaming overlays
+com.samsung.android.game.gamehome
+com.samsung.android.game.gametools
+
+# AR and stickers
+com.samsung.android.arzone
+com.samsung.android.aremoji
+com.sec.android.mimage.avatarstickers
+com.samsung.android.ardrawing
+
+# Promotions and preloaded partners
+com.samsung.android.tvplus
+com.samsung.android.app.tips
+com.samsung.android.themestore
+com.facebook.appmanager
+com.facebook.services
+com.facebook.system
+com.netflix.partner.activation
+com.microsoft.appmanager
+com.samsung.android.kidsinstaller
+com.sec.android.app.kidshome

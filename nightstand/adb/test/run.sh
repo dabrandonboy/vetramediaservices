@@ -16,7 +16,7 @@ fresh() {
   cp "$here"/../*.sh "$here"/../*.txt "$work/adb/"
   touch "$work/adb/nightstand.apk"
   cat >"$FAKE_TABLET" <<'JSON'
-{"states": ["device"], "model": "SM-T860", "ignored": [], "home": "com.sec.android.app.launcher/.activities.LauncherActivity",
+{"devices": [["R52", "device"]], "model": "SM-T860", "code": "123456", "finds_itself": true, "ignored": [], "home": "com.sec.android.app.launcher/.activities.LauncherActivity",
  "lock_off": false, "pin": false,
  "settings": {"system screen_off_timeout": "30000", "global window_animation_scale": "1.0", "system adaptive_fast_charging": "1",
               "secure screensaver_components": "com.old/.Dream"},
@@ -45,10 +45,46 @@ set_state '{"ignored": ["protect_battery"], "pin": true}'
 check "says when the limit isn't taken" 'grep -q "skip.*85%" "$work/out"'
 check "keeps a PIN" 'grep -q "skip.*PIN" "$work/out"'
 
-for case in '{"states": []}' '{"states": ["unauthorized"]}' '{"states": ["device", "device"]}' '{"model": "SM-S911U"}'; do
+WIFI='["adb-R52-x._adb-tls-connect._tcp", "device", "R52", "SM-T860"]'
+for case in "[$WIFI, [\"R52\", \"device\"]]" "[$WIFI]" "[[\"R52\", \"unauthorized\"], $WIFI]" \
+  '[["R3C", "device", "R3C", "SM-S911U"], ["R52", "device"]]'; do
+  fresh
+  set_state "{\"devices\": $case}"
+  "$work/adb/setup.sh" >"$work/out" 2>&1 || true
+  check "finds the tablet in $case" 'grep -q "is now the home screen" "$work/out"'
+done
+
+# Runs setup in a terminal of its own and types the given lines, since it only asks a person.
+typing() {
+  python3 - "$work/adb/setup.sh" "$@" >"$work/out" 2>&1 <<'PY'
+import os, pty, sys
+pid, tty = pty.fork()
+if pid == 0:
+    os.execv(sys.argv[1], sys.argv[1:2])
+os.write(tty, ("\n".join(sys.argv[2:]) + "\n").encode())
+try:
+    while chunk := os.read(tty, 4096):
+        sys.stdout.write(chunk.decode())
+except OSError:
+    pass
+sys.exit(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]))
+PY
+}
+fresh
+set_state '{"devices": []}'
+check "pairs over Wi-Fi" 'typing 192.168.1.5:40001 123456 && grep -q "is now the home screen" "$work/out"'
+fresh
+set_state '{"devices": [], "finds_itself": false}'
+check "connects by address after pairing" 'typing 192.168.1.5:40001 123456 192.168.1.5:40002 && grep -q "is now the home screen" "$work/out"'
+fresh
+set_state '{"devices": []}'
+check "stops at a wrong code" '! typing 192.168.1.5:40001 999999 && grep -q "didn.t pair" "$work/out" && [ ! -e "$work/adb/backup" ]'
+
+for case in '{"devices": []}' '{"devices": [["R52", "unauthorized"]]}' '{"devices": [["R52", "offline"]]}' \
+  '{"devices": [["R52", "device"], ["R53", "device"]]}' '{"model": "SM-S911U"}'; do
   fresh
   set_state "$case"
   before=$(state)
-  check "changes nothing with $case" '! "$work/adb/setup.sh" >/dev/null 2>&1 && [ "$(state)" = "$before" ] && [ ! -e "$work/adb/backup" ]'
+  check "changes nothing with $case" '! "$work/adb/setup.sh" >/dev/null 2>&1 </dev/null && [ "$(state)" = "$before" ] && [ ! -e "$work/adb/backup" ]'
 done
 [ "$fails" = 0 ] || exit 1

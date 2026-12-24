@@ -14,8 +14,29 @@ def done(text="", code=0):
     sys.exit(code)
 
 
+# A device is [name, state] or [name, state, serial number, model]. Wi-Fi names aren't serial numbers.
+WIFI = ["adb-R52-x (2)._adb-tls-connect._tcp", "device", "R52", "SM-T860"]
 if args[0] == "devices":
-    done("List of devices attached\n" + "\n".join(f"R52\t{s}" for s in S["states"]))
+    done("List of devices attached\n" + "\n".join("\t".join(d[:2]) for d in S["devices"]))
+if args[0] == "start-server":
+    done()
+if args[0] == "pair":
+    if args[2] != S["code"]:
+        done("Failed: Wrong password or connection was dropped.", 1)
+    if S["finds_itself"]:
+        S["devices"].append(WIFI)
+    done(f"Successfully paired to {args[1]} [guid=adb-R52-x]")
+if args[0] == "connect":
+    S["devices"].append(WIFI)
+    done(f"connected to {args[1]}")
+
+name = os.environ.get("ANDROID_SERIAL")
+if args[0] == "-s":
+    name, args = args[1], args[2:]
+ready = [d for d in S["devices"] if d[1] == "device" and name in (None, d[0])]
+if len(ready) != 1:
+    sys.exit("adb: more than one device/emulator" if ready else "adb: no devices/emulators found")
+serial, model = (ready[0] + [ready[0][0], S["model"]])[2:4]
 if args[0] == "install":
     S["apps"]["com.nightstand.launcher"] = "enabled"
     done("Success")
@@ -26,7 +47,7 @@ assert args[0] == "shell", args
 c = args[1:]
 
 if c[0] == "getprop":
-    done({"ro.product.model": S["model"], "ro.build.version.release": "12"}[c[1]])
+    done({"ro.product.model": model, "ro.serialno": serial, "ro.build.version.release": "12"}[c[1]])
 if c[:2] == ["settings", "get"]:
     done(S["settings"].get(f"{c[2]} {c[3]}", "null"))
 if c[:2] == ["settings", "put"]:

@@ -22,6 +22,9 @@ You need a Mac or Linux computer and an ordinary USB-C data cable. Some charging
    cd nightstand/adb && ./setup.sh
    ```
 
+No cable to hand? Turn on **Wireless debugging** instead. The setup then asks for the address and code that
+the tablet shows under **Pair device with pairing code**.
+
 On a Mac without adb, the setup gets it from Google and keeps it in `adb/platform-tools`. On Linux, install
 adb first.
 

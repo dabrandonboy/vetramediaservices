@@ -8,6 +8,8 @@ import com.nightstand.launcher.core.ChargeLimits
 import com.nightstand.launcher.core.City
 import com.nightstand.launcher.core.NightHours
 import com.nightstand.launcher.core.Place
+import com.nightstand.launcher.core.ScreenRest
+import com.nightstand.launcher.data.Face
 import com.nightstand.launcher.data.Prefs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -66,6 +68,7 @@ class WiringTest {
                 city = City("Springfield", "Illinois, US", 39.8, -89.6), fahrenheit = false, night = NightHours(1290, 390),
                 photoFolder = Uri.parse("content://x/tree/1"), favorites = listOf("a/.A", "b/.B"), guardOn = true,
                 plugOnUrl = "http://192.168.1.5/on", plugOffUrl = "http://192.168.1.5/off", limits = ChargeLimits(45, 75),
+                face = Face.DIGITS, clockMinutes = ScreenRest.NEVER,
             )
         }
         val back = Prefs(app).settings.value
@@ -74,5 +77,7 @@ class WiringTest {
         assertEquals(listOf("a/.A", "b/.B"), back.favorites)
         assertEquals(NightHours(1290, 390), back.night)
         assertTrue(back.guardReady)
+        assertEquals(Face.DIGITS, back.face)
+        assertEquals(ScreenRest.NEVER, back.clockMinutes)
     }
 }

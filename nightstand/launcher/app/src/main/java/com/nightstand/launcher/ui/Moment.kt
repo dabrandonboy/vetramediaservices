@@ -35,6 +35,7 @@ data class Moment(
     /** 0 at night, rising to 1 as an alarm comes up. */
     val dawn: Float,
     val night: Boolean,
+    val alarmMs: Long? = null,
 ) {
     val epochMinute get() = nowMs / 60_000
 }
@@ -59,13 +60,15 @@ fun rememberMoment(app: NightstandApp, dark: Boolean, settings: com.nightstand.l
     val calendar = Calendar.getInstance().apply { timeInMillis = now }
     val minute = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
     val is24 = DateFormat.is24HourFormat(context)
+    val alarmMs = app.nextAlarmMs()?.takeIf { it - now < DAY_MS }
     return Moment(
         nowMs = now,
         time = DateFormat.format(if (is24) "HH:mm" else "h:mm", now).toString(),
         date = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), now).toString(),
-        alarm = app.nextAlarmMs()?.takeIf { it - now < DAY_MS }?.let { DateFormat.getTimeFormat(context).format(Date(it)) },
+        alarm = alarmMs?.let { DateFormat.getTimeFormat(context).format(Date(it)) },
         dawn = if (settings.dawnGlow) Dawn.progress(now, glowing) else 0f,
         night = settings.night.contains(minute) || (settings.nightWhenDark && dark),
+        alarmMs = alarmMs,
     )
 }
 

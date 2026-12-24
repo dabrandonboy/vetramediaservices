@@ -6,9 +6,13 @@ import androidx.core.content.edit
 import com.nightstand.launcher.core.ChargeLimits
 import com.nightstand.launcher.core.City
 import com.nightstand.launcher.core.NightHours
+import com.nightstand.launcher.core.ScreenRest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+/** What the stand shows from across the room. Swiping the screen sideways changes it. */
+enum class Face { ARCH, DIGITS, PHOTOS }
 
 data class Settings(
     val city: City? = null,
@@ -17,6 +21,9 @@ data class Settings(
     val nightWhenDark: Boolean = true,
     val dawnGlow: Boolean = true,
     val photoFolder: Uri? = null,
+    val face: Face = Face.ARCH,
+    /** How long the clock stays lit after the last touch, or [ScreenRest.NEVER] to stay on. */
+    val clockMinutes: Int = 10,
     val favorites: List<String> = emptyList(),
     val guardOn: Boolean = false,
     val plugOnUrl: String = "",
@@ -45,6 +52,8 @@ class Prefs(context: Context) {
             putBoolean("nightWhenDark", s.nightWhenDark)
             putBoolean("dawnGlow", s.dawnGlow)
             putString("photoFolder", s.photoFolder?.toString())
+            putString("face", s.face.name)
+            putInt("clockMinutes", s.clockMinutes)
             putString("favorites", s.favorites.joinToString("\n"))
             putBoolean("guardOn", s.guardOn)
             putString("plugOnUrl", s.plugOnUrl)
@@ -68,6 +77,10 @@ class Prefs(context: Context) {
             nightWhenDark = store.getBoolean("nightWhenDark", d.nightWhenDark),
             dawnGlow = store.getBoolean("dawnGlow", d.dawnGlow),
             photoFolder = store.getString("photoFolder", null)?.let(Uri::parse),
+            // Before there were faces to choose from, picking a folder was choosing photos.
+            face = Face.entries.find { it.name == store.getString("face", null) }
+                ?: if (store.contains("photoFolder")) Face.PHOTOS else d.face,
+            clockMinutes = store.getInt("clockMinutes", d.clockMinutes),
             favorites = store.getString("favorites", "").orEmpty().split("\n").filter { it.isNotBlank() },
             guardOn = store.getBoolean("guardOn", d.guardOn),
             plugOnUrl = store.getString("plugOnUrl", "").orEmpty(),

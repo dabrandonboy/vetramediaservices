@@ -41,9 +41,9 @@ object Look {
     )
 
     /** Set in proportional figures: Figtree's equal-width 1 has a foot, which looks fussy this large. */
-    fun clock(size: TextUnit, color: Color = Ink) = TextStyle(
+    fun clock(size: TextUnit, color: Color = Ink, weight: Int = 300) = TextStyle(
         fontFamily = Type,
-        fontWeight = FontWeight.W300,
+        fontWeight = FontWeight(weight),
         fontSize = size,
         lineHeight = size,
         color = color,

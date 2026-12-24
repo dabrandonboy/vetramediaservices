@@ -20,7 +20,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,9 +43,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.nightstand.launcher.core.Place
 import com.nightstand.launcher.data.AppEntry
 import com.nightstand.launcher.data.AppsRepo
+import com.nightstand.launcher.data.Face
+import com.nightstand.launcher.data.Settings
 import com.nightstand.launcher.ui.AllApps
 import com.nightstand.launcher.ui.Ambient
 import com.nightstand.launcher.ui.AppActions
+import com.nightstand.launcher.ui.Backdrop
 import com.nightstand.launcher.ui.Home
 import com.nightstand.launcher.ui.HomeActions
 import com.nightstand.launcher.ui.SettingsActions
@@ -62,6 +64,9 @@ enum class Screen { AMBIENT, HOME, APPS, SETTINGS }
 class MainActivity : ComponentActivity() {
     private val app get() = application as NightstandApp
     private var screen by mutableStateOf(Screen.HOME)
+
+    /** The person asked for the dark, so skip the clock on the way there. */
+    private var startDark = false
     private var lastTouch by mutableLongStateOf(0L)
 
     /** Counts returns to this screen, so that what only Android's settings can change is read again. */
@@ -70,7 +75,7 @@ class MainActivity : ComponentActivity() {
     private val pickFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { folder ->
         if (folder != null) {
             contentResolver.takePersistableUriPermission(folder, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            app.prefs.update { it.copy(photoFolder = folder) }
+            app.prefs.update { it.copy(photoFolder = folder, face = Face.PHOTOS) }
         }
     }
     private val askForHome = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { visits++ }
@@ -99,7 +104,8 @@ class MainActivity : ComponentActivity() {
         lastTouch = SystemClock.elapsedRealtime()
     }
 
-    private fun showAmbient() {
+    private fun showAmbient(dark: Boolean = false) {
+        startDark = dark
         screen = Screen.AMBIENT
         setTurnScreenOn(true)
     }
@@ -111,21 +117,18 @@ class MainActivity : ComponentActivity() {
 
         LaunchedEffect(docked) {
             holdForStand(docked)
-            screen = if (docked) Screen.AMBIENT else Screen.HOME
+            if (docked) showAmbient() else screen = Screen.HOME
         }
         LaunchedEffect(docked, screen, lastTouch) {
             if (!docked || screen == Screen.AMBIENT) return@LaunchedEffect
             delay(if (screen == Screen.SETTINGS) SETTINGS_IDLE_MS else IDLE_MS)
-            screen = Screen.AMBIENT
+            showAmbient()
         }
-        BackHandler { screen = if (screen == Screen.HOME && docked) Screen.AMBIENT else Screen.HOME }
+        BackHandler { if (screen == Screen.HOME && docked) showAmbient() else screen = Screen.HOME }
 
         Crossfade(screen, Modifier.fillMaxSize().background(Color.Black), tween(450), label = "screen") { shown ->
             when (shown) {
-                Screen.AMBIENT -> Ambient(
-                    app, ::setBrightness,
-                    Modifier.clickable(null, null, onClickLabel = "Wake") { screen = Screen.HOME },
-                )
+                Screen.AMBIENT -> Ambient(app, ::setBrightness, startDark) { screen = Screen.HOME }
                 Screen.HOME -> HomeScreen(power)
                 Screen.APPS -> AppsScreen()
                 Screen.SETTINGS -> SettingsScreen(power)
@@ -145,7 +148,15 @@ class MainActivity : ComponentActivity() {
         LaunchedEffect(brightness) { setBrightness(brightness) }
         Home(
             moment, forecast, power, playing, AppsRepo.shelf(apps, settings.favorites),
-            HomeActions(::open, { screen = Screen.APPS }, { screen = Screen.SETTINGS }, ::talk) { tryStart(Intent(AlarmClock.ACTION_SHOW_ALARMS)) },
+            HomeActions(
+                open = ::open,
+                allApps = { screen = Screen.APPS },
+                settings = { screen = Screen.SETTINGS },
+                talk = ::talk,
+                alarms = { tryStart(Intent(AlarmClock.ACTION_SHOW_ALARMS)) },
+                music = { openMusic(playing) },
+                goDark = { showAmbient(dark = true) },
+            ),
             Modifier.systemBarsPadding().pointerInput(Unit) {
                 val far = 60.dp.toPx()
                 var moved = 0f
@@ -171,9 +182,13 @@ class MainActivity : ComponentActivity() {
                 uninstall = { tryStart(Intent(Intent.ACTION_DELETE, Uri.parse("package:${it.packageName}"))) },
                 close = { screen = Screen.HOME },
             ),
-            Modifier.systemBarsPadding(),
+            Modifier.systemBarsPadding(), backdrop(settings),
         )
     }
+
+    /** The same light as the home view that led here. */
+    @Composable
+    private fun backdrop(settings: Settings) = Backdrop.at(rememberMoment(app, app.darkRoom.dark, settings))
 
     @Composable
     private fun SettingsScreen(power: PowerStatus) {
@@ -192,7 +207,7 @@ class MainActivity : ComponentActivity() {
                 makeHome = if (isHome) null else ({ askForHome.launch(roles().createRequestRoleIntent(RoleManager.ROLE_HOME)) }),
                 close = { screen = Screen.HOME },
             ),
-            Modifier.systemBarsPadding(),
+            Modifier.systemBarsPadding(), backdrop(settings),
         )
     }
 
@@ -231,6 +246,11 @@ class MainActivity : ComponentActivity() {
         if (!start(Intent(Intent.ACTION_VOICE_COMMAND)) && !start(Intent(Intent.ACTION_ASSIST))) {
             say("No voice assistant is set up")
         }
+    }
+
+    private fun openMusic(playing: NowPlaying?) {
+        val player = playing?.let { packageManager.getLaunchIntentForPackage(it.packageName) }
+        tryStart(player ?: Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_MUSIC))
     }
 
     private fun tryStart(intent: Intent) {

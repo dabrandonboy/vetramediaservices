@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-data class NowPlaying(val title: String, val artist: String, val art: Bitmap?, val playing: Boolean)
+data class NowPlaying(val title: String, val artist: String, val art: Bitmap?, val playing: Boolean, val packageName: String = "")
 
 /**
  * Android only lets a notification listener see what is playing, so this is one.
@@ -62,6 +62,7 @@ class MediaListener : NotificationListenerService() {
             artist = data.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty(),
             art = data.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) ?: data.getBitmap(MediaMetadata.METADATA_KEY_ART),
             playing = c.playbackState?.state == PlaybackState.STATE_PLAYING,
+            packageName = c.packageName,
         )
     }
 

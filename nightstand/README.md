@@ -76,16 +76,23 @@ is swelling: unplug it, stop using it and have the battery replaced.
 
 ## Using it
 
-- **On the stand:** the arch clock. The sun crosses the arch between sunrise and sunset, and then the
-  moon does. Tap for the home screen, which goes back to the clock after 45 seconds.
-- **At night:** a dim ember clock, at the hours you set or whenever the room goes dark.
+- **From across the room:** just the clock. Swipe it sideways to change it: the sun and moon on their
+  arc, numerals that fill the screen, or your own photos.
+- **Tap it:** the home view, with the time, your apps, and four widgets that each open something. Weather
+  turns over to the next hours, music opens the player, and the others open your alarms and the battery.
+  It goes back to the clock after 45 seconds.
+- **Not using it:** after 10 minutes the screen goes fully black. Tap it, or turn on the light, and it is
+  back. Change the time under **Settings > Clock**, or press **Screen off** for the dark right away.
+- **At night:** a dim ember clock, at the hours you set or whenever the room goes dark. A tap on the black
+  screen brings up only that clock, so it never dazzles you. Tap again for the home view.
 - **Before an alarm:** the screen brightens like a sunrise for 20 minutes. It follows any alarm set in
   the tablet's own Clock app, which still makes the sound.
 - **In your hand:** an ordinary home screen that rotates and sleeps as usual.
 - **Voice:** the microphone button opens the tablet's assistant. For hands-free, turn on "Hey Google"
   in the Gemini or Google app. The Alexa app only hears its wake word while it is open on screen.
-- **Screen wear:** the picture drifts a little every minute, so the OLED panel doesn't keep a ghost of
-  the clock.
+- **Screen wear:** an OLED panel wears only where it is lit. So the screen spends most of its day black,
+  which on this panel means switched off. While the clock is showing, it drifts a little every minute so
+  that no pixel holds the same edge, and at night it runs at the lowest brightness.
 
 ## Work on it
 

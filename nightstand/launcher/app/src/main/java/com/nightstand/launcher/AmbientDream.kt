@@ -30,7 +30,8 @@ class AmbientDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner {
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        isInteractive = false
+        // Takes the taps itself, so that one in the dark at night brings up the dim clock and not the app behind.
+        isInteractive = true
         isFullscreen = true
         isScreenBright = true
         // Compose looks for its owners on the window's root view, which a dream leaves bare.
@@ -38,7 +39,7 @@ class AmbientDream : DreamService(), LifecycleOwner, SavedStateRegistryOwner {
         window.decorView.setViewTreeSavedStateRegistryOwner(this)
         setContentView(
             ComposeView(this).apply {
-                setContent { Ambient(application as NightstandApp, onBrightness = ::setBrightness) }
+                setContent { Ambient(application as NightstandApp, ::setBrightness, onOpen = ::wakeUp) }
             },
         )
     }

@@ -42,6 +42,8 @@ import com.nightstand.launcher.core.City
 import com.nightstand.launcher.core.NightHours
 import com.nightstand.launcher.core.PlugAddress
 import com.nightstand.launcher.core.PlugCommand
+import com.nightstand.launcher.core.ScreenRest
+import com.nightstand.launcher.data.Face
 import com.nightstand.launcher.data.Settings
 import kotlinx.coroutines.launch
 
@@ -56,7 +58,9 @@ class SettingsActions(
 )
 
 @Composable
-fun SettingsPage(settings: Settings, power: PowerStatus, actions: SettingsActions, modifier: Modifier = Modifier) {
+fun SettingsPage(
+    settings: Settings, power: PowerStatus, actions: SettingsActions, modifier: Modifier = Modifier, backdrop: Backdrop = Backdrop.NIGHT,
+) = OnBackdrop(backdrop, veil = 0.42f) {
     Box(modifier.fillMaxSize().imePadding(), Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 32.dp),
@@ -67,17 +71,28 @@ fun SettingsPage(settings: Settings, power: PowerStatus, actions: SettingsAction
             }
             actions.makeHome?.let { Line("Home screen", "Another launcher opens when you press Home.") { Pill("Use Nightstand", it, strong = true) } }
             actions.mediaAccess?.let { Line("Music", "Let Nightstand see what is playing. It never reads your notifications.") { Pill("Allow", it, strong = true) } }
+            ClockSection(settings, actions)
             WeatherSection(settings, actions)
             NightSection(settings, actions)
-            Section("Photos")
-            Line("Show photos by day", if (settings.photoFolder == null) "Pick a folder to use instead of the arch." else "Showing the folder you picked.") {
-                if (settings.photoFolder == null) Pill("Pick folder", actions.pickPhotos)
-                else Pill("Use the arch", { actions.update { it.copy(photoFolder = null) } })
-            }
             BatterySection(settings, power, actions)
             Spacer(Modifier.height(40.dp))
             BasicText("Weather data by Open-Meteo.com", style = Look.text(14, color = Look.Quiet))
         }
+    }
+}
+
+@Composable
+private fun ClockSection(settings: Settings, actions: SettingsActions) {
+    Section("Clock")
+    Hint("Swipe the clock sideways to change how it looks.")
+    Stepper(
+        "Go dark after",
+        if (settings.clockMinutes == ScreenRest.NEVER) "Never" else "${settings.clockMinutes} min",
+        "Fully black, so the screen rests and doesn't wear. Tap it or turn on the light to bring it back.",
+    ) { step -> actions.update { it.copy(clockMinutes = ScreenRest.step(it.clockMinutes, step)) } }
+    Line("Photos", if (settings.photoFolder == null) "Pick a folder to swipe to by day." else "Swipe the clock sideways to reach your photos.") {
+        if (settings.photoFolder == null) Pill("Pick folder", actions.pickPhotos)
+        else Pill("Remove", { actions.update { it.copy(photoFolder = null, face = Face.ARCH) } })
     }
 }
 
@@ -204,8 +219,8 @@ private fun Toggle(title: String, detail: String?, on: Boolean, onChange: (Boole
 }
 
 @Composable
-private fun Stepper(title: String, value: String, onStep: (Int) -> Unit) {
-    Line(title, null) {
+private fun Stepper(title: String, value: String, detail: String? = null, onStep: (Int) -> Unit) {
+    Line(title, detail) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Pill("−", { onStep(-1) })
             BasicText(value, style = Look.text(18, 500))

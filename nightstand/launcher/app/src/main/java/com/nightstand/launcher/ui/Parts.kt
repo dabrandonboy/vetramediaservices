@@ -56,6 +56,7 @@ fun Glyph(
 
 /** Lines a bare glyph's ink up with the margin, instead of its larger touch target. */
 fun Modifier.atRightEdge(glyph: Dp = 26.dp) = offset(x = (56.dp - glyph) / 2)
+fun Modifier.atLeftEdge(glyph: Dp = 26.dp) = offset(x = (glyph - 56.dp) / 2)
 
 @Composable
 fun Pill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, strong: Boolean = false) {

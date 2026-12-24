@@ -73,13 +73,8 @@ fun dawnColor(progress: Float): Color {
     return lerp(from.second, to.second, (p - from.first) / (to.first - from.first))
 }
 
-/**
- * The always-on clock. One thin arch carries the sun from its left foot at sunrise to its right
- * foot at sunset, and then the moon.
- */
-@Composable
-fun ArchFace(moment: Moment, forecast: Forecast?, power: PowerStatus, modifier: Modifier = Modifier) {
-    val dawn by animateFloatAsState(moment.dawn, tween(8_000), label = "dawn")
+/** What every clock face is drawn with: white by day, ember at night, dark ink on the sunrise. */
+private class FaceInk(moment: Moment, dawn: Float) {
     val asleep = moment.night && dawn == 0f
     val ink = when {
         asleep -> Look.Ember
@@ -88,13 +83,49 @@ fun ArchFace(moment: Moment, forecast: Forecast?, power: PowerStatus, modifier: 
     }
     // The light sky needs firmer small print than the black one.
     val note = ink.copy(alpha = if (dawn > 0f) 0.85f else 0.62f)
+}
+
+@Composable
+private fun glow(moment: Moment) = animateFloatAsState(moment.dawn, tween(8_000), label = "dawn")
+
+/** Numerals as large as the screen allows, to read from across the room. */
+@Composable
+fun DigitsFace(moment: Moment, forecast: Forecast?, power: PowerStatus, modifier: Modifier = Modifier) {
+    val dawn by glow(moment)
+    val look = FaceInk(moment, dawn)
+    val isDay = forecast?.let { Sky.position(moment.nowMs, it.sunrises, it.sunsets) }?.isDay != false
+    BoxWithConstraints(modifier.fillMaxSize().background(dawnColor(dawn)), Alignment.Center) {
+        // Sized for the widest time, so that the numerals don't change size on the hour.
+        val size = with(LocalDensity.current) { min(maxWidth * 0.335f, maxHeight * 0.62f).toSp() }
+        val (driftX, driftY) = PixelDrift.offsetDp(moment.epochMinute)
+        val style = Look.clock(size, look.ink, if (look.asleep) 300 else 500)
+        Column(Modifier.offset(driftX.dp, driftY.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            BasicText(
+                moment.time,
+                style = if (look.asleep || dawn > 0f) style
+                else style.copy(brush = Brush.verticalGradient(if (isDay) listOf(Look.Ink, Look.Sun) else listOf(Look.Ink, Look.Moon))),
+            )
+            Spacer(Modifier.height(24.dp))
+            Notes(moment, forecast, power, look, isDay, withDate = true)
+        }
+    }
+}
+
+/**
+ * The clock with the sky in it. One thin arch carries the sun from its left foot at sunrise to its right
+ * foot at sunset, and then the moon.
+ */
+@Composable
+fun ArchFace(moment: Moment, forecast: Forecast?, power: PowerStatus, modifier: Modifier = Modifier) {
+    val dawn by glow(moment)
+    val look = FaceInk(moment, dawn)
     val sky = if (dawn > 0f) SkyPosition(true, dawn * 0.5f)
     else forecast?.let { Sky.position(moment.nowMs, it.sunrises, it.sunsets) }
 
     BoxWithConstraints(modifier.fillMaxSize().background(dawnColor(dawn)), Alignment.Center) {
         val archWidth = min(maxWidth * 0.76f, maxHeight * 1.24f)
         val archHeight = archWidth * 0.56f
-        val clockSize = with(LocalDensity.current) { (archWidth * if (asleep) 0.20f else 0.25f).toSp() }
+        val clockSize = with(LocalDensity.current) { (archWidth * if (look.asleep) 0.20f else 0.25f).toSp() }
         val (driftX, driftY) = PixelDrift.offsetDp(moment.epochMinute)
 
         Column(
@@ -102,31 +133,37 @@ fun ArchFace(moment: Moment, forecast: Forecast?, power: PowerStatus, modifier: 
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Box(Modifier.size(archWidth, archHeight), Alignment.BottomCenter) {
-                Arch(ink, sky, asleep, dawn > 0f, Modifier.fillMaxSize())
+                Arch(look.ink, sky, look.asleep, dawn > 0f, Modifier.fillMaxSize())
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (!asleep) {
-                        BasicText(moment.date, style = Look.text(22, color = note))
+                    if (!look.asleep) {
+                        BasicText(moment.date, style = Look.text(22, color = look.note))
                         Spacer(Modifier.height(archHeight * 0.03f))
                     }
-                    BasicText(moment.time, style = Look.clock(clockSize, ink))
+                    BasicText(moment.time, style = Look.clock(clockSize, look.ink))
                     Spacer(Modifier.height(archHeight * 0.04f))
                 }
             }
             Spacer(Modifier.height(archHeight * 0.07f))
-            Row(
-                Modifier.height(28.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                if (power.plugFault) {
-                    Note(R.drawable.ic_battery_alert, "Smart plug isn't answering. Battery ${power.level}%", note)
-                } else {
-                    if (forecast != null && !asleep) {
-                        Note(forecast.condition.icon(sky?.isDay != false), "${forecast.temp}°  ${forecast.condition.label}", note)
-                    }
-                    moment.alarm?.let { Note(R.drawable.ic_alarm, it, note) }
-                }
+            Notes(moment, forecast, power, look, sky?.isDay != false)
+        }
+    }
+}
+
+@Composable
+private fun Notes(moment: Moment, forecast: Forecast?, power: PowerStatus, look: FaceInk, isDay: Boolean, withDate: Boolean = false) {
+    Row(
+        Modifier.height(28.dp),
+        horizontalArrangement = Arrangement.spacedBy(28.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (power.plugFault) {
+            Note(R.drawable.ic_battery_alert, "Smart plug isn't answering. Battery ${power.level}%", look.note)
+        } else {
+            if (withDate && !look.asleep) BasicText(moment.date, style = Look.text(19, color = look.note))
+            if (forecast != null && !look.asleep) {
+                Note(forecast.condition.icon(isDay), "${forecast.temp}°  ${forecast.condition.label}", look.note)
             }
+            moment.alarm?.let { Note(R.drawable.ic_alarm, it, look.note) }
         }
     }
 }

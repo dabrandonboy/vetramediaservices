@@ -30,6 +30,8 @@ import com.nightstand.launcher.data.Settings
 import com.nightstand.launcher.ui.AllApps
 import com.nightstand.launcher.ui.AppActions
 import com.nightstand.launcher.ui.ArchFace
+import com.nightstand.launcher.ui.Backdrop
+import com.nightstand.launcher.ui.DigitsFace
 import com.nightstand.launcher.ui.Home
 import com.nightstand.launcher.ui.HomeActions
 import com.nightstand.launcher.ui.Moment
@@ -69,7 +71,7 @@ class LooksTest {
     private val playing = NowPlaying("Song title", "Artist name", art(), true)
 
     private fun moment(hour: Double, time: String, alarm: String? = "6:30 AM", night: Boolean = false, dawn: Float = 0f) =
-        Moment(DAY0 + (hour * HOUR).toLong(), time, "Thursday, December 24", alarm, dawn, night)
+        Moment(DAY0 + (hour * HOUR).toLong(), time, "Thursday, December 24", alarm, dawn, night, alarm?.let { DAY0 + (30.5 * HOUR).toLong() })
 
     private val apps = listOf("Browser", "Calendar", "Camera", "Clock", "Files", "Mail", "Maps", "Music", "Notes", "Photos", "Radio", "Video")
         .mapIndexed { i, name -> AppEntry("pkg.$i/.Main", "pkg.$i", name, icon(i)) }
@@ -95,6 +97,19 @@ class LooksTest {
     @Test fun night() = look("3-night") { ArchFace(moment(26.7, "2:42", night = true), forecast, docked) }
     @Test fun dawn() = look("4-sunrise") { ArchFace(moment(6.35, "6:21", night = true, dawn = 0.62f), forecast, docked) }
     @Test fun fault() = look("8-plug-fault") { ArchFace(moment(10.15, "10:09"), forecast, docked.copy(plugFault = true, level = 31)) }
+    @Test fun digits() = look("11-digits") { DigitsFace(moment(12.8, "12:48"), forecast, docked) }
+    @Test fun digitsAtNight() = look("12-digits-night") { DigitsFace(moment(26.7, "2:42", night = true), forecast, docked) }
+    @Test fun eveningHome() = look("13-home-evening") { Home(moment(20.5, "8:30"), forecast, docked, playing.copy(art = null), apps.take(6), HomeActions()) }
+    @Test fun nightHome() = look("14-home-night") { Home(moment(26.7, "2:42", night = true), forecast, docked, null, apps.take(6), HomeActions()) }
+
+    @Test fun weatherOpensTheNextHours() {
+        look("15-home-morning") { Home(moment(8.2, "8:12"), forecast, docked.copy(plugFault = true), playing, apps.take(6), HomeActions()) }
+        compose.onNodeWithText("68°").performClick()
+        compose.onNodeWithText("9am").assertExists()
+        compose.onNodeWithText("1pm").performClick()
+        compose.onNodeWithText("Partly cloudy").assertExists()
+    }
+
     @Test fun home() = look("5-home") { Home(moment(10.15, "10:09"), forecast, docked, playing, apps.take(6), HomeActions()) }
     @Test fun bareHome() = look("9-home-first-run") { Home(moment(10.15, "10:09", null), null, PowerStatus(level = 64), null, emptyList(), HomeActions()) }
 
@@ -103,9 +118,9 @@ class LooksTest {
 
     @Test fun drawer() {
         var kept: List<String>? = null
-        look("6-apps") { AllApps(apps, apps.take(5), AppActions(toggleShelf = { kept = toggledShelf(it, apps.take(5)) })) }
+        look("6-apps") { AllApps(apps, apps.take(5), AppActions(toggleShelf = { kept = toggledShelf(it, apps.take(5)) }), backdrop = Backdrop.DAY) }
         compose.onNodeWithText("Music").performTouchInput { longClick() }
-        compose.onNodeWithText("Keep on shelf").performClick()
+        compose.onNodeWithText("Keep in dock").performClick()
         assertEquals(apps.take(5).map { it.id } + "pkg.7/.Main", kept)
     }
 
@@ -114,7 +129,7 @@ class LooksTest {
         look("7-settings") {
             SettingsPage(
                 Settings(city = City("Springfield", "Illinois, US", 0.0, 0.0), guardOn = true), docked,
-                SettingsActions(mediaAccess = {}, close = { closed = true }),
+                SettingsActions(mediaAccess = {}, close = { closed = true }), backdrop = Backdrop.DAY,
             )
         }
         compose.onNodeWithContentDescription("Close").performClick()

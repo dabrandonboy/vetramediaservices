@@ -27,8 +27,23 @@ put_back() {
   if [ "$3" = null ]; then sh_ settings delete "$1" "$2" >/dev/null; else put "$1" "$2" "$3"; fi
 }
 
+# Finds adb: already installed, from Android Studio, or fetched from Google into this folder.
+need_adb() {
+  local tools=$HERE/platform-tools
+  PATH=$PATH:$HOME/Library/Android/sdk/platform-tools:$tools
+  command -v adb >/dev/null && return
+  [ "$(uname)" = Darwin ] || die "adb isn't installed. Get it from https://developer.android.com/tools/releases/platform-tools"
+  say "Getting adb from Google. It stays in this folder."
+  curl -fsSL -o "$HERE/platform-tools.zip" https://dl.google.com/android/repository/platform-tools-latest-darwin.zip &&
+    unzip -qo "$HERE/platform-tools.zip" -d "$HERE" || die "Couldn't get adb. Check the internet connection and try again."
+  rm -f "$HERE/platform-tools.zip"
+  command -v adb >/dev/null || die "adb didn't unpack properly. Delete $tools and try again."
+}
+
 need_tablet() {
-  command -v adb >/dev/null || die "adb isn't installed. On a Mac: brew install --cask android-platform-tools"
+  need_adb
+  # Started on its own, so that its greeting can't be mistaken for a tablet.
+  adb start-server >/dev/null 2>&1 || true
   local states
   states=$(adb devices | tr -d '\r' | awk 'NR > 1 && NF >= 2 { print $2 }')
   case $(printf '%s' "$states" | grep -c .) in

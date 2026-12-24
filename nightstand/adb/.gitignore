@@ -1,2 +1,4 @@
 backup/
 backup-restored-*/
+platform-tools/
+platform-tools.zip

@@ -15,13 +15,15 @@ You need a Mac or Linux computer and an ordinary USB-C data cable. Some charging
 
 1. On the tablet, open **Settings > About tablet > Software information** and tap **Build number**
    seven times. Then go to **Settings > Developer options** and turn on **USB debugging**.
-2. On the computer, install adb. On a Mac: `brew install --cask android-platform-tools`
-3. Plug the tablet in, and tap **Allow** when it asks about USB debugging.
-4. Run the setup, which installs the launcher that is already built in `adb/nightstand.apk`:
+2. Plug the tablet in, and tap **Allow** when it asks about USB debugging.
+3. Run the setup, which installs the launcher that is already built in `adb/nightstand.apk`:
 
    ```bash
    cd nightstand/adb && ./setup.sh
    ```
+
+On a Mac without adb, the setup gets it from Google and keeps it in `adb/platform-tools`. On Linux, install
+adb first.
 
 Two extras are off unless you ask for them:
 
